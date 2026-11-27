@@ -6,7 +6,7 @@ posição do termo e retorna o valor correspondente na sequência de Fibonacci.
 
 def fibonacci (posicao):
     proporcao = 1.618034**(posicao)
-    numero = proporcao / 2.2360679775
-    numero2 = round(numero)
-    print(numero2)
+    numero = proporcao / 2.236068
+    resultado = round(numero)
+    print(resultado)
 fibonacci (int(input("Digite um número: ")))

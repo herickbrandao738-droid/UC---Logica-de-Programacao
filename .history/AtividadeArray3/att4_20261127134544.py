@@ -1,0 +1,4 @@
+'''
+4- Dados dois vetores de tamanho N, diga se os mesmos possuem conteúdo igual.
+
+'''
