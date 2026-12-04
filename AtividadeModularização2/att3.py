@@ -5,3 +5,10 @@ retorna:
 ● 0, se a quantidade de caracteres numéricos da cadeia for maior ou igual a quantidade de caracteres alfabéticos.
 ● 1, se a quantidade de caracteres alfabéticos da cadeia for maior que quantidade de caracteres numéricos.
 '''
+
+def funcao (caractere):
+    caractere = str(input("Digite uma cadeia de caracteres: "))
+    for i in range (caractere):
+        print (i)
+    
+funcao (caractere=())
