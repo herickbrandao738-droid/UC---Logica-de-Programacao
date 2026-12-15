@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de carrinho de arduino</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            background-color: #ffffff;
+            overflow: hidden;
+            color: #1e293b;
+        }
+
+        .topo {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.95);
+            border-bottom: 1px solid #e2e8f0;
+            z-index: 10;
+        }
+
+        .topo h1 {
+            font-size: 22px;
+            color: #0f172a;
+        }
+
+        .btn-menu-lateral {
+            position: absolute;
+            left: 20px;
+            background-color: #0f172a;
+            color: #ffffff;
+            padding: 8px 14px;
+            font-size: 14px;
+            border-radius: 6px;
+        }
+
+        .btn-menu-lateral:hover {
+            background-color: #334155;
+        }
+
+        .bloco-status-topo {
+            position: absolute;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .label-status {
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .menu-lateral {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 270px;
+            height: 100vh;
+            background-color: #ffffff;
+            border-right: 1px solid #cbd5e1;
+            box-shadow: 4px 0 15px rgba(0, 0, 0, 0.08);
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.25s ease;
+        }
+
+        .menu-lateral.fechado {
+            transform: translateX(-100%);
+        }
+
+        .menu-lateral-header {
+            padding: 18px 20px;
+            background-color: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .menu-lateral-header h3 {
+            font-size: 16px;
+            color: #0f172a;
+        }
+
+        .btn-fechar-menu {
+            background: transparent;
+            color: #64748b;
+            font-size: 18px;
+            padding: 4px 8px;
+        }
+
+        .btn-fechar-menu:hover {
+            color: #0f172a;
+        }
+
+        .menu-lateral-corpo {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .btn-largura-total {
+            width: 100%;
+            padding: 12px;
+            font-size: 15px;
+        }
+
+        .status-ok {
+            font-size: 13px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background-color: #dcfce7;
+            color: #166534;
+            text-align: center;
+        }
+
+        .status-erro {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .btn-primario {
+            background-color: #2563eb;
+            color: #ffffff;
+        }
+
+        .btn-primario:hover {
+            background-color: #1d4ed8;
+        }
+
+        .btn-secundario {
+            background-color: #e2e8f0;
+            color: #334155;
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn-secundario:hover {
+            background-color: #cbd5e1;
+        }
+
+        .btn-sucesso {
+            background-color: #16a34a;
+            color: #ffffff;
+            padding: 12px 24px;
+            font-size: 15px;
+        }
+
+        .btn-sucesso:hover {
+            background-color: #15803d;
+        }
+
+        .alerta {
+            position: absolute;
+            top: 75px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #fef2f2;
+            border: 1px solid #f87171;
+            color: #991b1b;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 15;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            max-width: 650px;
+            text-align: center;
+        }
+
+        .escondido {
+            display: none !important;
+        }
+
+        canvas#tela2D {
+            display: block;
+            background-color: #ffffff;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.75);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+        }
+
+        .modal-conteudo {
+            background: #ffffff;
+            width: 94%;
+            height: 90%;
+            border-radius: 12px;
+            display: flex;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+        }
+
+        .painel-pecas {
+            width: 45%;
+            border-right: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            background: #f8fafc;
+        }
+
+        .painel-header {
+            padding: 20px;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .painel-header h2 {
+            font-size: 18px;
+        }
+
+        .acoes-rapidas {
+            display: flex;
+            gap: 8px;
+        }
+
+        .lista-scroll {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .categoria-bloco {
+            margin-bottom: 22px;
+            background: #ffffff;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .categoria-bloco h3 {
+            font-size: 15px;
+            color: #1e40af;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 6px;
+        }
+
+        .item-peca {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .item-peca input[type="checkbox"] {
+            margin-top: 3px;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .tag-obrigatoria {
+            font-size: 10px;
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+
+        .painel-3d {
+            width: 55%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: #f1f5f9;
+        }
+
+        .info-3d {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            z-index: 5;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 8px 14px;
+            border-radius: 8px;
+        }
+
+        .info-3d h3 {
+            font-size: 15px;
+        }
+
+        .info-3d p {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        #container3D {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        #container3D:active {
+            cursor: grabbing;
+        }
+
+        .rodape-montagem {
+            padding: 15px 25px;
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .resumo-tecnico {
+            font-size: 13px;
+            color: #475569;
+            max-width: 65%;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topo">
+        <button id="btnToggleMenu" class="btn-menu-lateral" title="Abrir Menu">☰ Menu</button>
+        <h1>Simulador de carrinho de arduino</h1>
+        
+        <div class="bloco-status-topo">
+            <span class="label-status">Estado do Projeto:</span>
+            <div id="statusSistema" class="status-ok">Status: Operacional</div>
+        </div>
+    </header>
+
+    <aside id="menuLateral" class="menu-lateral fechado">
+        <div class="menu-lateral-header">
+            <h3>Painel de Controle</h3>
+            <button id="btnFecharMenu" class="btn-fechar-menu">✕</button>
+        </div>
+        
+        <div class="menu-lateral-corpo">
+            <button id="btnAbrirMontagem" class="btn-primario btn-largura-total">🔧 Montar Carrinho</button>
+        </div>
+    </aside>
+
+    <div id="alertaErro" class="alerta escondido"></div>
+    <canvas id="tela2D"></canvas>
+
+    <div id="modalMontagem" class="modal escondido">
+        <div class="modal-conteudo">
+            <div class="painel-pecas">
+                <div class="painel-header">
+                    <h2>Kit de Montagem Arduino</h2>
+                    <div class="acoes-rapidas">
+                        <button id="btnMarcarTudo" class="btn-secundario">Montar Completo</button>
+                        <button id="btnDesmarcarTudo" class="btn-secundario">Desmontar Tudo</button>
+                    </div>
+                </div>
+                <div id="listaCategorias" class="lista-scroll"></div>
+            </div>
+
+            <div class="painel-3d">
+                <div class="info-3d">
+                    <h3>Pré-visualização 3D em Tempo Real</h3>
+                    <p>Arraste com o mouse para girar o carrinho</p>
+                </div>
+                <div id="container3D"></div>
+                <div class="rodape-montagem">
+                    <div id="resumoTecnico" class="resumo-tecnico"></div>
+                    <button id="btnVoltarPista" class="btn-sucesso">▶ Voltar para a Pista</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ================= CATÁLOGO DE PEÇAS ================= */
+        const catalogoPecas = [
+            {
+                categoria: "1. Estrutura Mecânica (Chassi e Tração)",
+                itens: [
+                    { id: "chassi", nome: "Chassi", desc: "Base cortada a laser (acrílico ou MDF 3mm) com furos para fixação.", obrigatorio: true },
+                    { id: "motores", nome: "Motores DC com Caixa de Redução", desc: "2 unidades (2WD) de 3V a 6V.", obrigatorio: true },
+                    { id: "rodas", nome: "Rodas de Borracha", desc: "2 rodas compatíveis com o eixo dos motores.", obrigatorio: true },
+                    { id: "rodaBoba", nome: "Roda Boba (Castor Wheel)", desc: "1 roda giratória 360° para equilíbrio no modelo 2WD.", obrigatorio: true },
+                    { id: "encoders", nome: "Discos de Encoder", desc: "Pequenos discos furados nos motores para medir rotação (curvas mais ágeis).", obrigatorio: false },
+                    { id: "fixadores", nome: "Fixadores", desc: "Parafusos, porcas, arruelas e espaçadores para prender as placas no chassi.", obrigatorio: true }
+                ]
+            },
+            {
+                categoria: "2. Eletrônica Principal (O 'Cérebro' e os Músculos)",
+                itens: [
+                    { id: "arduino", nome: "Placa Microcontroladora (Arduino Uno R3)", desc: "Processa o código de controle.", obrigatorio: true },
+                    { id: "caboUsb", nome: "Cabo USB Tipo A/B", desc: "Transfere a programação do computador para o Arduino.", obrigatorio: false },
+                    { id: "ponteH", nome: "Driver de Motor (Ponte H L298N)", desc: "Controla velocidade e sentido de giro dos motores sem sobrecarregar o Arduino.", obrigatorio: true },
+                    { id: "sensorShield", nome: "Sensor Shield V5", desc: "Placa de expansão sobre o Arduino para multiplicar pinos 5V e GND.", obrigatorio: false }
+                ]
+            },
+            {
+                categoria: "3. Alimentação (Energia)",
+                itens: [
+                    { id: "suporteBateria", nome: "Suporte de Baterias/Pilhas", desc: "Case para 2 baterias 18650 (7,4V) ou pilhas AA.", obrigatorio: true },
+                    { id: "baterias", nome: "Baterias ou Pilhas", desc: "2x baterias recarregáveis de lítio 18650 (fornece energia aos motores).", obrigatorio: true },
+                    { id: "chaveLiga", nome: "Chave Liga/Desliga (Gangorra)", desc: "Interruptor para cortar ou liberar a energia do carrinho.", obrigatorio: true },
+                    { id: "conectorP4", nome: "Conector P4 (Jack DC)", desc: "Liga o suporte de baterias na entrada externa do Arduino.", obrigatorio: true }
+                ]
+            },
+            {
+                categoria: "4. Conexões e Montagem",
+                itens: [
+                    { id: "jumpers", nome: "Fios Jumpers", desc: "Conjunto Macho-Macho, Macho-Fêmea e Fêmea-Fêmea para interligar tudo.", obrigatorio: true },
+                    { id: "protoboard", nome: "Mini Protoboard (170 pontos)", desc: "Placa de ensaio para distribuir energia sem solda.", obrigatorio: false },
+                    { id: "fitaDuplaFace", nome: "Fita Dupla Face / Abraçadeiras", desc: "Fixa o suporte de baterias e a protoboard no chassi.", obrigatorio: false }
+                ]
+            },
+            {
+                categoria: "5. Sensores e Módulos de Controle",
+                itens: [
+                    { id: "ultrassonico", nome: "Sensor Ultrassônico HC-SR04", desc: "Mede a distância até objetos à frente (ativa radar frontal na pista).", obrigatorio: false },
+                    { id: "servo", nome: "Micro Servo Motor SG90 + Suporte", desc: "Permite girar o sensor ultrassônico para os lados.", obrigatorio: false },
+                    { id: "sensorLinha", nome: "Sensores Infravermelhos TCRT5000", desc: "2 a 3x sensores frontais inferiores para detectar linha preta no chão.", obrigatorio: false },
+                    { id: "bluetooth", nome: "Módulo Bluetooth HC-05 / HC-06", desc: "Comunica o carrinho com controles sem fio.", obrigatorio: false },
+                    { id: "sensorIR", nome: "Receptor Infravermelho (VS1838B)", desc: "Permite receber sinais de controle remoto tradicional.", obrigatorio: false }
+                ]
+            }
+        ];
+
+        const estadoPecas = {};
+        catalogoPecas.forEach(cat => {
+            cat.itens.forEach(item => {
+                estadoPecas[item.id] = true;
+            });
+        });
+
+        /* ================= MOTOR 3D (WEBGL) ================= */
+        let rotacaoY = 0.65;
+        let rotacaoX = 0.55;
+        let canvas3D, gl, prog, uMatriz, uCor, bufPos, bufNorm;
+
+        function iniciar3D() {
+            const container = document.getElementById('container3D');
+            container.innerHTML = '';
+
+            canvas3D = document.createElement('canvas');
+            canvas3D.width = container.clientWidth || 600;
+            canvas3D.height = container.clientHeight || 500;
+            canvas3D.style.width = '100%';
+            canvas3D.style.height = '100%';
+            container.appendChild(canvas3D);
+
+            gl = canvas3D.getContext('webgl', { antialias: true });
+            gl.enable(gl.DEPTH_TEST);
+
+            const vs = `
+                attribute vec3 aPos;
+                attribute vec3 aNorm;
+                uniform mat4 uMat;
+                varying vec3 vNorm;
+                void main() {
+                    gl_Position = uMat * vec4(aPos, 1.0);
+                    vNorm = mat3(uMat) * aNorm;
+                }`;
+
+            const fs = `
+                precision mediump float;
+                uniform vec3 uCor;
+                varying vec3 vNorm;
+                void main() {
+                    vec3 n = normalize(vNorm);
+                    float luz1 = max(dot(n, normalize(vec3(0.4, 0.85, 0.5))), 0.0);
+                    float luz2 = max(dot(n, normalize(vec3(-0.5, -0.6, -0.4))), 0.0);
+                    float brilho = 0.45 + 0.50 * luz1 + 0.35 * luz2;
+                    gl_FragColor = vec4(uCor * brilho, 1.0);
+                }`;
+
+            const compilar = (tipo, src) => {
+                const s = gl.createShader(tipo);
+                gl.shaderSource(s, src);
+                gl.compileShader(s);
+                return s;
+            };
+
+            prog = gl.createProgram();
+            gl.attachShader(prog, compilar(gl.VERTEX_SHADER, vs));
+            gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, fs));
+            gl.linkProgram(prog);
+            gl.useProgram(prog);
+
+            uMatriz = gl.getUniformLocation(prog, 'uMat');
+            uCor = gl.getUniformLocation(prog, 'uCor');
+            bufPos = gl.createBuffer();
+            bufNorm = gl.createBuffer();
+
+            let arrastando = false, ant = { x: 0, y: 0 };
+            container.addEventListener('mousedown', e => { arrastando = true; ant = { x: e.clientX, y: e.clientY }; });
+            window.addEventListener('mouseup', () => arrastando = false);
+            window.addEventListener('mousemove', e => {
+                if (!arrastando) return;
+                rotacaoY += (e.clientX - ant.x) * 0.012;
+                rotacaoX += (e.clientY - ant.y) * 0.012;
+                ant = { x: e.clientX, y: e.clientY };
+                desenharCena3D();
+            });
+
+            desenharCena3D();
+        }
+
+        function atualizarVisibilidade3D() {
+            if (gl) desenharCena3D();
+        }
+
+        function multMat(a, b) {
+            const r = new Float32Array(16);
+            for (let i = 0; i < 4; i++)
+                for (let j = 0; j < 4; j++)
+                    r[j * 4 + i] = a[i] * b[j * 4] + a[4 + i] * b[j * 4 + 1] + a[8 + i] * b[j * 4 + 2] + a[12 + i] * b[j * 4 + 3];
+            return r;
+        }
+
+        function obterMatrizBase() {
+            const asp = canvas3D.width / canvas3D.height;
+            const f = 1 / Math.tan(Math.PI / 8);
+            const nf = 1 / (0.1 - 50);
+            const proj = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (50 + 0.1) * nf, -1, 0, 0, 2 * 50 * 0.1 * nf, 0];
+            const trans = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -0.1, -8.2, 1];
+            const cx = Math.cos(rotacaoX), sx = Math.sin(rotacaoX);
+            const rx = [1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1];
+            const cy = Math.cos(rotacaoY), sy = Math.sin(rotacaoY);
+            const ry = [cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1];
+            return multMat(proj, multMat(trans, multMat(rx, ry)));
+        }
+
+        function enviarGeometria(pos, norm, cor, matBase, tx, ty, tz, sx, sy, sz) {
+            const m = multMat(matBase, [sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, sz, 0, tx, ty, tz, 1]);
+            gl.uniformMatrix4fv(uMatriz, false, m);
+            gl.uniform3fv(uCor, cor);
+
+            const aPos = gl.getAttribLocation(prog, 'aPos');
+            gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(aPos);
+            gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+
+            const aNorm = gl.getAttribLocation(prog, 'aNorm');
+            gl.bindBuffer(gl.ARRAY_BUFFER, bufNorm);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(aNorm);
+            gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+
+            gl.drawArrays(gl.TRIANGLES, 0, pos.length / 3);
+        }
+
+        function desenharCubo(mat, x, y, z, w, h, d, cor) {
+            const p = [
+                -0.5,-0.5,0.5, 0.5,-0.5,0.5, 0.5,0.5,0.5, -0.5,-0.5,0.5, 0.5,0.5,0.5, -0.5,0.5,0.5,
+                0.5,-0.5,-0.5, -0.5,-0.5,-0.5, -0.5,0.5,-0.5, 0.5,-0.5,-0.5, -0.5,0.5,-0.5, 0.5,0.5,-0.5,
+                -0.5,0.5,0.5, 0.5,0.5,0.5, 0.5,0.5,-0.5, -0.5,0.5,0.5, 0.5,0.5,-0.5, -0.5,0.5,-0.5,
+                -0.5,-0.5,-0.5, 0.5,-0.5,-0.5, 0.5,-0.5,0.5, -0.5,-0.5,-0.5, 0.5,-0.5,0.5, -0.5,-0.5,0.5,
+                0.5,-0.5,0.5, 0.5,-0.5,-0.5, 0.5,0.5,-0.5, 0.5,-0.5,0.5, 0.5,0.5,-0.5, 0.5,0.5,0.5,
+                -0.5,-0.5,-0.5, -0.5,-0.5,0.5, -0.5,0.5,0.5, -0.5,-0.5,-0.5, -0.5,0.5,0.5, -0.5,0.5,-0.5
+            ];
+            const n = [
+                0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1, 0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,
+                0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0, 0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,
+                1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0, -1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0
+            ];
+            enviarGeometria(p, n, cor, mat, x, y, z, w, h, d);
+        }
+
+        function desenharCilindroX(mat, x, y, z, raio, larg, cor) {
+            const p = [], n = [], lados = 28;
+            for (let i = 0; i < lados; i++) {
+                const a1 = (i / lados) * Math.PI * 2, a2 = ((i + 1) / lados) * Math.PI * 2;
+                const y1 = Math.cos(a1) * 0.5, z1 = Math.sin(a1) * 0.5, y2 = Math.cos(a2) * 0.5, z2 = Math.sin(a2) * 0.5;
+                p.push(-0.5,y1,z1, 0.5,y1,z1, 0.5,y2,z2, -0.5,y1,z1, 0.5,y2,z2, -0.5,y2,z2);
+                n.push(0,y1,z1, 0,y1,z1, 0,y2,z2, 0,y1,z1, 0,y2,z2, 0,y2,z2);
+                p.push(0.5,0,0, 0.5,y1,z1, 0.5,y2,z2, -0.5,0,0, -0.5,y2,z2, -0.5,y1,z1);
+                n.push(1,0,0, 1,0,0, 1,0,0, -1,0,0, -1,0,0, -1,0,0);
+            }
+            enviarGeometria(p, n, cor, mat, x, y, z, larg, raio * 2, raio * 2);
+        }
+
+        function desenharCilindroZ(mat, x, y, z, raio, prof, cor) {
+            const p = [], n = [], lados = 24;
+            for (let i = 0; i < lados; i++) {
+                const a1 = (i / lados) * Math.PI * 2, a2 = ((i + 1) / lados) * Math.PI * 2;
+                const x1 = Math.cos(a1) * 0.5, y1 = Math.sin(a1) * 0.5, x2 = Math.cos(a2) * 0.5, y2 = Math.sin(a2) * 0.5;
+                p.push(x1,y1,-0.5, x2,y2,-0.5, x2,y2,0.5, x1,y1,-0.5, x2,y2,0.5, x1,y1,0.5);
+                n.push(x1,y1,0, x2,y2,0, x2,y2,0, x1,y1,0, x2,y2,0, x1,y1,0);
+                p.push(0,0,0.5, x1,y1,0.5, x2,y2,0.5, 0,0,-0.5, x2,y2,-0.5, x1,y1,-0.5);
+                n.push(0,0,1, 0,0,1, 0,0,1, 0,0,-1, 0,0,-1, 0,0,-1);
+            }
+            enviarGeometria(p, n, cor, mat, x, y, z, raio * 2, raio * 2, prof);
+        }
+
+        function desenharEsfera(mat, x, y, z, raio, cor) {
+            const p = [], n = [], seg = 16;
+            for (let i = 0; i < seg; i++) {
+                const t1 = (i / seg) * Math.PI, t2 = ((i + 1) / seg) * Math.PI;
+                for (let j = 0; j < seg; j++) {
+                    const p1 = (j / seg) * Math.PI * 2, p2 = ((j + 1) / seg) * Math.PI * 2;
+                    const pt = (t, ph) => [Math.sin(t) * Math.cos(ph) * 0.5, Math.cos(t) * 0.5, Math.sin(t) * Math.sin(ph) * 0.5];
+                    const v1 = pt(t1, p1), v2 = pt(t2, p1), v3 = pt(t2, p2), v4 = pt(t1, p2);
+                    p.push(...v1, ...v2, ...v3, ...v1, ...v3, ...v4);
+                    n.push(...v1, ...v2, ...v3, ...v1, ...v3, ...v4);
+                }
+            }
+            enviarGeometria(p, n, cor, mat, x, y, z, raio * 2, raio * 2, raio * 2);
+        }
+
+        function desenharCena3D() {
+            if (!gl) return;
+            gl.viewport(0, 0, canvas3D.width, canvas3D.height);
+            gl.clearColor(0.95, 0.96, 0.98, 1.0);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            const mat = obterMatrizBase();
+
+            for (let i = -3; i <= 3; i++) {
+                desenharCubo(mat, i, -0.66, 0, 0.015, 0.004, 6, [0.82, 0.85, 0.90]);
+                desenharCubo(mat, 0, -0.66, i, 6, 0.004, 0.015, [0.82, 0.85, 0.90]);
+            }
+
+            if (estadoPecas.rodaBoba) {
+                desenharCubo(mat, 0, -0.10, 1.15, 0.16, 0.10, 0.16, [0.82, 0.85, 0.88]);
+                desenharEsfera(mat, 0, -0.22, 1.15, 0.13, [0.90, 0.92, 0.95]);
+            }
+
+            if (estadoPecas.motores) {
+                [-0.80, 0.80].forEach(x => {
+                    desenharCubo(mat, x, -0.20, -0.50, 0.30, 0.32, 0.85, [0.95, 0.72, 0.05]);
+                    desenharCilindroZ(mat, x, -0.20, -1.05, 0.13, 0.30, [0.85, 0.87, 0.90]);
+                    desenharCilindroX(mat, x * 1.15, -0.15, -0.35, 0.06, 0.25, [0.95, 0.95, 0.95]);
+                });
+            }
+
+            if (estadoPecas.encoders) {
+                [-0.58, 0.58].forEach(x => {
+                    desenharCilindroX(mat, x, -0.15, -0.35, 0.22, 0.03, [0.10, 0.10, 0.12]);
+                    desenharCilindroX(mat, x, -0.15, -0.35, 0.12, 0.04, [0.35, 0.38, 0.42]);
+                });
+            }
+
+            if (estadoPecas.rodas) {
+                [-1.16, 1.16].forEach(x => {
+                    desenharCilindroX(mat, x, -0.12, -0.35, 0.50, 0.28, [0.14, 0.14, 0.16]);
+                    desenharCilindroX(mat, x, -0.12, -0.35, 0.32, 0.29, [0.98, 0.80, 0.06]);
+                    desenharCilindroX(mat, x, -0.12, -0.35, 0.10, 0.30, [0.18, 0.18, 0.20]);
+                    for (let k = 0; k < 12; k++) {
+                        const ang = (k / 12) * Math.PI * 2;
+                        desenharCubo(mat, x, -0.12 + Math.cos(ang) * 0.50, -0.35 + Math.sin(ang) * 0.50, 0.26, 0.04, 0.04, [0.10, 0.10, 0.12]);
+                    }
+                });
+            }
+
+            if (estadoPecas.chassi) {
+                desenharCubo(mat, 0, 0, -0.25, 1.90, 0.08, 1.85, [0.11, 0.11, 0.13]);
+                desenharCubo(mat, 0, 0, 0.85, 1.72, 0.08, 0.35, [0.11, 0.11, 0.13]);
+                desenharCubo(mat, 0, 0, 1.15, 1.35, 0.08, 0.28, [0.11, 0.11, 0.13]);
+                desenharCubo(mat, 0, 0, 1.38, 0.85, 0.08, 0.20, [0.11, 0.11, 0.13]);
+            }
+
+            if (estadoPecas.fixadores) {
+                [[-0.48, 0.15], [0.48, 0.15], [-0.48, -0.45], [0.48, -0.45]].forEach(([x, z]) => {
+                    desenharCubo(mat, x, 0.14, z, 0.07, 0.20, 0.07, [0.85, 0.68, 0.20]);
+                });
+            }
+            if (estadoPecas.fitaDuplaFace) desenharCubo(mat, 0, 0.06, -0.88, 1.15, 0.03, 0.55, [0.16, 0.72, 0.35]);
+            if (estadoPecas.suporteBateria) desenharCubo(mat, 0, 0.18, -0.88, 1.30, 0.20, 0.62, [0.08, 0.09, 0.11]);
+            if (estadoPecas.baterias) {
+                desenharCilindroX(mat, 0, 0.25, -0.74, 0.11, 1.15, [0.05, 0.70, 0.48]);
+                desenharCilindroX(mat, 0, 0.25, -1.02, 0.11, 1.15, [0.05, 0.70, 0.48]);
+                desenharCilindroX(mat, 0.59, 0.25, -0.74, 0.05, 0.05, [0.85, 0.87, 0.90]);
+                desenharCilindroX(mat, 0.59, 0.25, -1.02, 0.05, 0.05, [0.85, 0.87, 0.90]);
+            }
+            if (estadoPecas.chaveLiga) {
+                desenharCubo(mat, 0.78, 0.15, -0.88, 0.18, 0.22, 0.26, [0.10, 0.10, 0.12]);
+                desenharCubo(mat, 0.78, 0.27, -0.88, 0.12, 0.06, 0.18, [0.90, 0.18, 0.18]);
+            }
+
+            if (estadoPecas.arduino) {
+                desenharCubo(mat, 0, 0.25, -0.15, 0.85, 0.06, 1.05, [0.10, 0.35, 0.85]);
+                desenharCubo(mat, 0.12, 0.30, 0.05, 0.18, 0.04, 0.55, [0.12, 0.12, 0.14]);
+                desenharCubo(mat, -0.36, 0.31, -0.05, 0.07, 0.08, 0.80, [0.10, 0.10, 0.12]);
+                desenharCubo(mat, 0.36, 0.31, -0.05, 0.07, 0.08, 0.80, [0.10, 0.10, 0.12]);
+                desenharCubo(mat, -0.22, 0.34, -0.58, 0.22, 0.16, 0.26, [0.82, 0.85, 0.88]);
+            }
+            if (estadoPecas.sensorShield) {
+                desenharCubo(mat, 0, 0.40, -0.15, 0.82, 0.06, 0.98, [0.18, 0.48, 0.92]);
+                desenharCubo(mat, 0, 0.45, 0.15, 0.50, 0.05, 0.25, [0.90, 0.80, 0.15]);
+            }
+            if (estadoPecas.caboUsb) desenharCilindroZ(mat, -0.22, 0.34, -0.95, 0.06, 0.55, [0.25, 0.55, 0.95]);
+            if (estadoPecas.conectorP4) desenharCilindroZ(mat, 0.26, 0.32, -0.68, 0.07, 0.28, [0.12, 0.14, 0.18]);
+
+            if (estadoPecas.ponteH) {
+                desenharCubo(mat, 0, 0.12, 0.72, 0.72, 0.06, 0.72, [0.82, 0.12, 0.14]);
+                desenharCubo(mat, 0, 0.24, 0.72, 0.34, 0.20, 0.24, [0.78, 0.82, 0.86]);
+                desenharCubo(mat, -0.30, 0.19, 0.72, 0.10, 0.10, 0.35, [0.10, 0.45, 0.85]);
+                desenharCubo(mat, 0.30, 0.19, 0.72, 0.10, 0.10, 0.35, [0.10, 0.45, 0.85]);
+            }
+            if (estadoPecas.protoboard) {
+                desenharCubo(mat, -0.68, 0.12, 0.65, 0.36, 0.10, 0.56, [0.96, 0.97, 0.98]);
+                desenharCubo(mat, -0.68, 0.175, 0.65, 0.03, 0.01, 0.50, [0.85, 0.20, 0.20]);
+            }
+
+            if (estadoPecas.servo) {
+                desenharCubo(mat, 0, 0.20, 1.32, 0.24, 0.30, 0.42, [0.15, 0.42, 0.90]);
+                desenharCubo(mat, 0, 0.38, 1.40, 0.12, 0.08, 0.12, [0.95, 0.95, 0.95]);
+            }
+            if (estadoPecas.ultrassonico) {
+                desenharCubo(mat, 0, 0.52, 1.40, 0.84, 0.32, 0.06, [0.10, 0.38, 0.85]);
+                [-0.23, 0.23].forEach(x => {
+                    desenharCilindroZ(mat, x, 0.52, 1.50, 0.14, 0.18, [0.80, 0.84, 0.88]);
+                    desenharCilindroZ(mat, x, 0.52, 1.51, 0.10, 0.18, [0.20, 0.22, 0.26]);
+                });
+            }
+            if (estadoPecas.sensorLinha) {
+                [-0.36, 0.36].forEach(x => {
+                    desenharCubo(mat, x, -0.10, 1.45, 0.16, 0.12, 0.26, [0.10, 0.25, 0.65]);
+                    desenharCubo(mat, x, -0.17, 1.50, 0.10, 0.05, 0.10, [0.08, 0.08, 0.10]);
+                });
+            }
+            if (estadoPecas.bluetooth) desenharCubo(mat, 0.54, 0.42, 0.20, 0.22, 0.32, 0.06, [0.02, 0.52, 0.78]);
+            if (estadoPecas.sensorIR) desenharCubo(mat, 0.64, 0.16, 0.85, 0.14, 0.18, 0.14, [0.12, 0.12, 0.15]);
+
+            if (estadoPecas.jumpers) {
+                const yBase = estadoPecas.sensorShield ? 0.44 : 0.32;
+                const yArco = 0.58;
+                [[0.9,0.2,0.2], [0.95,0.8,0.1], [0.15,0.75,0.35], [0.2,0.5,0.95]].forEach((cor, i) => {
+                    const x = -0.15 + i * 0.1;
+                    const alt1 = yArco - yBase;
+                    const alt2 = yArco - 0.48;
+                    desenharCubo(mat, x, yBase + alt1 / 2, 0.25, 0.022, alt1, 0.022, cor);
+                    desenharCubo(mat, x, yArco, 0.80, 0.022, 0.022, 1.10, cor);
+                    desenharCubo(mat, x, 0.48 + alt2 / 2, 1.35, 0.022, alt2, 0.022, cor);
+                });
+            }
+        }
+
+        /* ================= INTERFACE E VALIDAÇÃO ================= */
+        function verificarFuncionamento() {
+            const faltando = [];
+
+            if (!estadoPecas.chassi) faltando.push("Chassi (onde fixar as peças)");
+            if (!estadoPecas.motores) faltando.push("Motores DC (sem tração)");
+            if (!estadoPecas.rodas) faltando.push("Rodas de Borracha (motor gira em falso)");
+            if (!estadoPecas.rodaBoba) faltando.push("Roda Boba (chassi arrasta no chão)");
+            if (!estadoPecas.arduino) faltando.push("Arduino Uno R3 (sem cérebro)");
+            if (!estadoPecas.ponteH) faltando.push("Driver Ponte H L298N (sem controle de potência)");
+            if (!estadoPecas.suporteBateria || !estadoPecas.baterias) faltando.push("Suporte + Baterias 18650 (sem energia)");
+            if (!estadoPecas.chaveLiga) faltando.push("Chave Liga/Desliga (circuito aberto)");
+            if (!estadoPecas.jumpers) faltando.push("Fios Jumpers (componentes desconectados)");
+
+            return faltando;
+        }
+
+        function atualizarStatusUI() {
+            const faltando = verificarFuncionamento();
+            const statusEl = document.getElementById('statusSistema');
+            const resumoEl = document.getElementById('resumoTecnico');
+            const alertaEl = document.getElementById('alertaErro');
+
+            if (faltando.length === 0) {
+                statusEl.textContent = "Status: Operacional (100% funcional)";
+                statusEl.className = "status-ok";
+                resumoEl.innerHTML = "<strong style='color:#16a34a'>✔ Circuito validado!</strong> Todos os sistemas estão conectados.";
+                alertaEl.classList.add('escondido');
+            } else {
+                statusEl.textContent = `Status: Inoperante (${faltando.length} falha(s))`;
+                statusEl.className = "status-ok status-erro";
+                resumoEl.innerHTML = `<strong style='color:#dc2626'>✖ Carrinho não anda na vida real:</strong> Falta ${faltando[0]}.`;
+            }
+        }
+
+        const listaContainer = document.getElementById('listaCategorias');
+
+        function renderizarChecklist() {
+            listaContainer.innerHTML = '';
+            catalogoPecas.forEach(cat => {
+                const bloco = document.createElement('div');
+                bloco.className = 'categoria-bloco';
+                
+                const titulo = document.createElement('h3');
+                titulo.textContent = cat.categoria;
+                bloco.appendChild(titulo);
+
+                cat.itens.forEach(item => {
+                    const label = document.createElement('label');
+                    label.className = 'item-peca';
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = estadoPecas[item.id];
+                    checkbox.addEventListener('change', (e) => {
+                        estadoPecas[item.id] = e.target.checked;
+                        atualizarVisibilidade3D();
+                        atualizarStatusUI();
+                    });
+
+                    const textoDiv = document.createElement('div');
+                    const badge = item.obrigatorio ? '<span class="tag-obrigatoria">Essencial</span>' : '';
+                    textoDiv.innerHTML = `<strong>${item.nome}</strong>${badge}<br><span style="color:#64748b">${item.desc}</span>`;
+
+                    label.appendChild(checkbox);
+                    label.appendChild(textoDiv);
+                    bloco.appendChild(label);
+                });
+
+                listaContainer.appendChild(bloco);
+            });
+        }
+
+        const modalMontagem = document.getElementById('modalMontagem');
+        const menuLateral = document.getElementById('menuLateral');
+
+        document.getElementById('btnToggleMenu').addEventListener('click', () => {
+            menuLateral.classList.toggle('fechado');
+        });
+
+        document.getElementById('btnFecharMenu').addEventListener('click', () => {
+            menuLateral.classList.add('fechado');
+        });
+
+        document.getElementById('btnAbrirMontagem').addEventListener('click', () => {
+            menuLateral.classList.add('fechado');
+            modalMontagem.classList.remove('escondido');
+            
+            setTimeout(() => {
+                if (!canvas3D) {
+                    iniciar3D();
+                } else {
+                    const container = document.getElementById('container3D');
+                    canvas3D.width = container.clientWidth || 600;
+                    canvas3D.height = container.clientHeight || 500;
+                    desenharCena3D();
+                }
+            }, 50);
+
+            atualizarStatusUI();
+        });
+
+        document.getElementById('btnVoltarPista').addEventListener('click', () => {
+            modalMontagem.classList.add('escondido');
+            atualizarStatusUI();
+        });
+
+        document.getElementById('btnMarcarTudo').addEventListener('click', () => {
+            Object.keys(estadoPecas).forEach(k => estadoPecas[k] = true);
+            renderizarChecklist();
+            atualizarVisibilidade3D();
+            atualizarStatusUI();
+        });
+
+        document.getElementById('btnDesmarcarTudo').addEventListener('click', () => {
+            Object.keys(estadoPecas).forEach(k => estadoPecas[k] = false);
+            renderizarChecklist();
+            atualizarVisibilidade3D();
+            atualizarStatusUI();
+        });
+
+        /* ================= PISTA 2D E CONTROLE ================= */
+        const canvas = document.getElementById('tela2D');
+        const ctx = canvas.getContext('2d');
+
+        function ajustarTela2D() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', ajustarTela2D);
+        ajustarTela2D();
+
+        const carrinho = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            angulo: -Math.PI / 2,
+            velocidadeBase: 4,
+            velocidadeGiroBase: 0.045
+        };
+
+        const teclas = {};
+        window.addEventListener('keydown', (e) => teclas[e.key.toLowerCase()] = true);
+        window.addEventListener('keyup', (e) => teclas[e.key.toLowerCase()] = false);
+
+        function atualizarPista2D() {
+            if (!modalMontagem.classList.contains('escondido')) return;
+
+            const querMover = teclas['w'] || teclas['arrowup'] || teclas['s'] || teclas['arrowdown'] || teclas['a'] || teclas['arrowleft'] || teclas['d'] || teclas['arrowright'];
+            const falhas = verificarFuncionamento();
+            const alertaEl = document.getElementById('alertaErro');
+
+            if (falhas.length > 0) {
+                if (querMover) {
+                    alertaEl.innerHTML = `<strong>⚠ O carrinho não responde!</strong> Falta: <u>${falhas.join(', ')}</u>. Abra <b>Montar Carrinho</b> para corrigir.`;
+                    alertaEl.classList.remove('escondido');
+                }
+                return;
+            } else {
+                alertaEl.classList.add('escondido');
+            }
+
+            const velAtual = estadoPecas.sensorShield ? carrinho.velocidadeBase * 1.2 : carrinho.velocidadeBase;
+            const giroAtual = estadoPecas.encoders ? carrinho.velocidadeGiroBase * 1.25 : carrinho.velocidadeGiroBase;
+
+            if (teclas['w'] || teclas['arrowup']) {
+                carrinho.x += Math.cos(carrinho.angulo) * velAtual;
+                carrinho.y += Math.sin(carrinho.angulo) * velAtual;
+            }
+            if (teclas['s'] || teclas['arrowdown']) {
+                carrinho.x -= Math.cos(carrinho.angulo) * velAtual;
+                carrinho.y -= Math.sin(carrinho.angulo) * velAtual;
+            }
+            if (teclas['a'] || teclas['arrowleft']) carrinho.angulo -= giroAtual;
+            if (teclas['d'] || teclas['arrowright']) carrinho.angulo += giroAtual;
+
+            const margem = 50;
+            if (carrinho.x < margem) carrinho.x = margem;
+            if (carrinho.x > canvas.width - margem) carrinho.x = canvas.width - margem;
+            if (carrinho.y < margem + 65) carrinho.y = margem + 65;
+            if (carrinho.y > canvas.height - margem) carrinho.y = canvas.height - margem;
+        }
+
+        function desenharCarrinho2D() {
+            ctx.save();
+            ctx.translate(carrinho.x, carrinho.y);
+            ctx.rotate(carrinho.angulo);
+
+            if (estadoPecas.ultrassonico) {
+                const anguloRadar = estadoPecas.servo ? Math.sin(Date.now() / 300) * 0.35 : 0;
+                ctx.save();
+                ctx.translate(36, 0);
+                ctx.rotate(anguloRadar);
+                const grad = ctx.createLinearGradient(0, 0, 120, 0);
+                grad.addColorStop(0, 'rgba(59, 130, 246, 0.35)');
+                grad.addColorStop(1, 'rgba(59, 130, 246, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, 120, -0.3, 0.3);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            if (estadoPecas.rodas) {
+                ctx.fillStyle = '#222222';
+                ctx.fillRect(-15, -36, 36, 10);
+                ctx.fillRect(-15, 26, 36, 10);
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(-10, -34, 26, 6);
+                ctx.fillRect(-10, 28, 26, 6);
+            }
+
+            if (estadoPecas.encoders) {
+                ctx.fillStyle = '#52525b';
+                ctx.fillRect(-12, -26, 20, 3);
+                ctx.fillRect(-12, 23, 20, 3);
+            }
+
+            if (estadoPecas.chassi) {
+                ctx.fillStyle = '#18181b';
+                ctx.beginPath();
+                ctx.moveTo(-35, -24);
+                ctx.lineTo(15, -24);
+                ctx.arc(15, 0, 24, -Math.PI / 2, Math.PI / 2);
+                ctx.lineTo(-35, 24);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            if (estadoPecas.suporteBateria) {
+                ctx.fillStyle = '#09090b';
+                ctx.fillRect(-32, -16, 16, 32);
+                if (estadoPecas.baterias) {
+                    ctx.fillStyle = '#10b981';
+                    ctx.fillRect(-30, -13, 12, 11);
+                    ctx.fillRect(-30, 2, 12, 11);
+                }
+            }
+
+            if (estadoPecas.chaveLiga) {
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(-32, 17, 7, 5);
+            }
+
+            if (estadoPecas.ponteH) {
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(-12, -14, 18, 28);
+            }
+
+            if (estadoPecas.arduino) {
+                ctx.fillStyle = estadoPecas.sensorShield ? '#1d4ed8' : '#2563eb';
+                ctx.fillRect(-8, -10, 14, 20);
+            }
+
+            if (estadoPecas.protoboard) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(6, -20, 12, 8);
+            }
+
+            if (estadoPecas.bluetooth) {
+                ctx.fillStyle = '#0284c7';
+                ctx.fillRect(-2, 14, 8, 6);
+                if (Math.floor(Date.now() / 250) % 2 === 0) {
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.beginPath();
+                    ctx.arc(2, 17, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            if (estadoPecas.sensorLinha) {
+                ctx.fillStyle = '#1e3a8a';
+                ctx.fillRect(32, -14, 6, 5);
+                ctx.fillRect(32, 9, 6, 5);
+            }
+
+            if (estadoPecas.servo) {
+                ctx.fillStyle = '#3b82f6';
+                ctx.fillRect(22, -7, 10, 14);
+            }
+
+            if (estadoPecas.ultrassonico) {
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(32, -16, 6, 32);
+                ctx.fillStyle = '#64748b';
+                ctx.beginPath();
+                ctx.arc(38, -9, 5, 0, Math.PI * 2);
+                ctx.arc(38, 9, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function loopPrincipal() {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            atualizarPista2D();
+            desenharCarrinho2D();
+            requestAnimationFrame(loopPrincipal);
+        }
+
+        /* ================= INICIALIZAÇÃO ================= */
+        renderizarChecklist();
+        atualizarStatusUI();
+        loopPrincipal();
+    </script>
+</body>
+</html>
