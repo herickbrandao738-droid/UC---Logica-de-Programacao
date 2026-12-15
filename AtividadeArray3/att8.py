@@ -5,16 +5,18 @@ apenas os números negativos, mas com seus sinais invertidos (multiplicando-os p
 '''
 
 import random
+positivo = 0
 
-negativosPositivos = [-100, 100]
+negativosPositivos = [ ]
 negativos = [ ]
 
 for i in range (25):
     num = random.randint(-100, 100)
     negativosPositivos.append (num)
 
-print(negativosPositivos)
-
-for i in range (len(negativosPositivos)):
+for i in negativosPositivos:
     if i < 0:
-        
+        positivo = abs(i)
+        negativos.append(positivo)
+
+print (negativos)
