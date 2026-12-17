@@ -25,7 +25,8 @@ while True:
     if decision == 2:
         break
     elif decision == 1:
-        numero = int(input("Digite o número de telefone que deseja procurar: "))
-        for i in telefones:
-            if i == numero:
-                
+        name = str(input("Digite o nome da pessoa que deseja procurar: "))
+        for i in nomes:
+            posicao = nomes.index(name)
+            palavra = telefones.pop(posicao)
+            print (palavra)
