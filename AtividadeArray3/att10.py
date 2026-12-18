@@ -6,8 +6,8 @@ procurada.
 Informe também se o nome é inexistente
 '''
 
-nomes = [ ]
-telefones = [ ]
+nomes = []
+telefones = []
 
 qtd = int(input("Digite quantos nomes você gostaria de adicionar: "))
 for i in range (qtd):
@@ -26,7 +26,9 @@ while True:
         break
     elif decision == 1:
         name = str(input("Digite o nome da pessoa que deseja procurar: "))
-        for i in nomes:
+
+        if name in telefones:
             posicao = nomes.index(name)
-            palavra = telefones.pop(posicao)
-            print (palavra)
+            print(telefones[posicao])
+        else:
+            print("Não encontrado")
